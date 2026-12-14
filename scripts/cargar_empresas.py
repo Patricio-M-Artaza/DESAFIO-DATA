@@ -1,4 +1,10 @@
 import pandas as pd
+'''
+Script que lee el CSV de empresas y comprueba que los datos son correctos antes de cargarlos en Postgres.
+Lee data/empresas.csv (no esta en git, ver .gitignore).
+Comprueba: columnas, dominios, provincias, numeros y valores True/False.
+Se corre desde la raiz del repo: python3 scripts/cargar_empresas.py
+'''
 
 df_empresas = pd.read_csv("data/empresas.csv", dtype=str)
 
@@ -9,7 +15,7 @@ columnas_esperadas = ["domain", "name", "province_code", "sector", "employees",
                       "competitor", "segment", "is_target", "purchase_probability", 
                       "recommended_plan", "arr_potential_eur", "expected_value_eur", "top_reasons", "sales_tip",
 ]
-
+# DETALLE: las conversiones van a variables para NO TOCAR df_empresas.
 columnas_csv = list(df_empresas.columns)
 
 columnas_faltantes = set(columnas_esperadas) - set(columnas_csv)
@@ -25,32 +31,43 @@ dominios_limpios = df_empresas["domain"].str.strip().str.lower()
 dominios_vacios = (dominios_limpios.isna()) | (dominios_limpios == "")
 print("Dominios vacios: ", dominios_vacios.sum())
 
-dominios_repetidos = dominios_limpios.duplicated(keep = False)
+dominios_repetidos = dominios_limpios.duplicated(keep = False) # keep = False hace que todas las copias sean marcadas y pasen por una revision porque no sabemos cual de las dos filas es la correcta
 print("Dominios repetidos: ", dominios_repetidos.sum())
 
 provincias_validas = []
 for i in range(1, 53):
-    provincias_validas.append(f"{i:02d}")
+    provincias_validas.append(f"{i:02d}") # f"{i:02d}" rellena con ceros para armar de "01" a "52"
 print("Codigo de provincias validas: ", len(provincias_validas))
 
-provincias_invalidas = ~df_empresas["province_code"].isin(provincias_validas)
+provincias_invalidas = ~df_empresas["province_code"].isin(provincias_validas) # ~ con isin significa que no esta en la lista.
 print("Provincias invalidas: ", provincias_invalidas.sum())
 
-empleados_num = pd.to_numeric(df_empresas["employees"], errors = "coerce")
+empleados_num = pd.to_numeric(df_empresas["employees"], errors = "coerce") 
 print(empleados_num.head())
 
 empleados_erroneos = (empleados_num.isna()) | (empleados_num < 0)
 print("Empleados erroneos: ", empleados_erroneos.sum())
 
-probabilidad_num = pd.to_numeric(df_empresas["purchase_probability"], errors = "coerce")
+probabilidad_num = pd.to_numeric(df_empresas["purchase_probability"], errors = "coerce") 
 probabilidad_con_error = (probabilidad_num < 0) | (probabilidad_num > 1) | (probabilidad_num.isna())
 print("Probabilidades con error: ", probabilidad_con_error.sum())
 
-arr_num = pd.to_numeric(df_empresas["arr_potential_eur"], errors = "coerce")
+arr_num = pd.to_numeric(df_empresas["arr_potential_eur"], errors = "coerce")# errores = "coerce" hace que un valor que no se puede convertir a numero queda como "sin valor" en ve de dar error y despues se detecta con isna().
 arr_con_error = (arr_num.isna()) | (arr_num < 0)
 print("Ingresos anuales con error: ", arr_con_error.sum())
 
-valor_esperado_num = pd.to_numeric(df_empresas["expected_value_eur"], errors = "coerce")
+valor_esperado_num = pd.to_numeric(df_empresas["expected_value_eur"], errors = "coerce") # errores = "coerce" hace que un valor que no se puede convertir a numero queda como "sin valor" en ve de dar error y despues se detecta con isna().
 valor_esperado_con_error = (valor_esperado_num.isna()) | (valor_esperado_num < 0)
 print("Valor esperado con error: ", valor_esperado_con_error.sum())
+
+valores_booleanos = ["true", "false"]
+
+seguridad_con_error = ~df_empresas["has_security_team"].isin(valores_booleanos)
+print("Seguridad con error: ", seguridad_con_error.sum())
+
+sintetico_con_error = ~df_empresas["is_synthetic"].isin(valores_booleanos)
+print("Sintetico con error: ", sintetico_con_error.sum())
+
+objetivo_con_error = ~df_empresas["is_target"].isin(valores_booleanos)
+print("Objetivo con error: ", objetivo_con_error.sum())
 
