@@ -20,13 +20,28 @@ def texto_es_lista(texto):
         return False
     
 lista_de_filas = df_empresas["top_reasons"].apply(texto_es_lista)
+print(df_empresas.shape)
 
 top_reasons_con_error = ~lista_de_filas
 print("Top reasons con error: ", top_reasons_con_error.sum())
 
+deberian_ser_objetivo = df_empresas["mail_provider"].isin(["m365", "exchange_onprem"])
 
+es_objetivo_real = df_empresas["is_target"] == "true"
 
-print(df_empresas.shape)
+objetivo_con_error = deberian_ser_objetivo != es_objetivo_real
+print("Objetivo no coincide con proveedor: ", objetivo_con_error.sum())
+
+no_objetivo = ~es_objetivo_real
+
+no_objetivo_con_plan = no_objetivo & df_empresas["recommended_plan"].notna()
+print("No objetivo con plan: ", no_objetivo_con_plan.sum())
+
+valor_esperado = pd.to_numeric(df_empresas["expected_value_eur"], errors="coerce")
+
+no_objetivo_con_valor = no_objetivo & (valor_esperado != 0)
+print("No objetivo con valor esperado distinto de 0: ", no_objetivo_con_valor.sum())
+
 
 columnas_esperadas = ["domain", "name", "province_code", "sector", "employees", 
                       "has_security_team", "is_synthetic", "mail_provider", 
