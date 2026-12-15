@@ -6,6 +6,10 @@ Se corre desde la raiz del repo: python3 scripts/cargar_empresas.py
 '''
 import pandas as pd
 import json
+import os
+import psycopg2
+from dotenv import load_dotenv
+import psycopg2.extras
 
 def texto_es_lista(texto):
     try:
@@ -127,6 +131,52 @@ print("Filas malas para revisar: ", len(df_filas_malas))
 if len(df_filas_malas) > 0:
     df_filas_malas.to_csv("data/filas_malas.csv", index=False)
     print("Filas malas guardadas en data/filas_malas.csv")
+
+columnas_a_cargar = ["domain", "name", "province_code", "sector", "employees", 
+                      "has_security_team", "is_synthetic", "mail_provider", 
+                      "competitor", "segment", "purchase_probability", 
+                      "recommended_plan", "arr_potential_eur", "expected_value_eur", "top_reasons", "sales_tip",
+]
+
+df_carga = df_filas_buenas[columnas_a_cargar]
+print(df_carga.shape)
+
+df_carga = df_carga.astype(object)
+df_carga = df_carga.where(df_carga.notna(), None)
+
+print("competitor vacios: ", df_carga["competitor"].isna().sum())
+print("recommended_plan vacios: ", df_carga["recommended_plan"].isna().sum())
+
+df_carga["top_reasons"] = (df_carga["top_reasons"]).apply(json.loads)
+print(type(df_carga["top_reasons"].iloc[0]))
+
+filas = list(df_carga.itertuples(index=False, name=None))
+print("Filas a cargar: ", len(filas))
+print(filas[0])
+
+
+load_dotenv()
+
+conexion = psycopg2.connect(
+    host="localhost",
+    port=5432,
+    dbname=os.environ["POSTGRES_DB"],
+    user=os.environ["POSTGRES_USER"],
+    password=os.environ["POSTGRES_PASSWORD"],
+)
+print("Conexion ok")
+
+columnas_sql = ", ".join(columnas_a_cargar)
+consulta = f"INSERT INTO companies ({columnas_sql}) VALUES %s"
+
+with conexion:
+    with conexion.cursor() as cursor:
+        cursor.execute("TRUNCATE TABLE companies")
+        psycopg2.extras.execute_values(cursor, consulta, filas)
+        cursor.execute("SELECT COUNT(*) FROM companies")
+        print("Filas en la tabla: ", cursor.fetchone()[0])
+
+conexion.close()
 
 
 
