@@ -1,13 +1,11 @@
-import pandas as pd
-import json
 '''
 Script que lee el CSV de empresas y comprueba que los datos son correctos antes de cargarlos en Postgres.
 Lee data/empresas.csv (no esta en git, ver .gitignore).
 Comprueba: columnas, dominios, provincias, numeros y valores True/False.
 Se corre desde la raiz del repo: python3 scripts/cargar_empresas.py
 '''
-
-df_empresas = pd.read_csv("data/empresas.csv", dtype=str)
+import pandas as pd
+import json
 
 def texto_es_lista(texto):
     try:
@@ -18,30 +16,9 @@ def texto_es_lista(texto):
             return False
     except (json.JSONDecodeError, TypeError):
         return False
-    
-lista_de_filas = df_empresas["top_reasons"].apply(texto_es_lista)
+
+df_empresas = pd.read_csv("data/empresas.csv", dtype=str)
 print(df_empresas.shape)
-
-top_reasons_con_error = ~lista_de_filas
-print("Top reasons con error: ", top_reasons_con_error.sum())
-
-deberian_ser_objetivo = df_empresas["mail_provider"].isin(["m365", "exchange_onprem"])
-
-es_objetivo_real = df_empresas["is_target"] == "true"
-
-objetivo_con_error = deberian_ser_objetivo != es_objetivo_real
-print("Objetivo no coincide con proveedor: ", objetivo_con_error.sum())
-
-no_objetivo = ~es_objetivo_real
-
-no_objetivo_con_plan = no_objetivo & df_empresas["recommended_plan"].notna()
-print("No objetivo con plan: ", no_objetivo_con_plan.sum())
-
-valor_esperado = pd.to_numeric(df_empresas["expected_value_eur"], errors="coerce")
-
-no_objetivo_con_valor = no_objetivo & (valor_esperado != 0)
-print("No objetivo con valor esperado distinto de 0: ", no_objetivo_con_valor.sum())
-
 
 columnas_esperadas = ["domain", "name", "province_code", "sector", "employees", 
                       "has_security_team", "is_synthetic", "mail_provider", 
@@ -102,6 +79,44 @@ print("Sintetico con error: ", sintetico_con_error.sum())
 
 objetivo_con_error = ~df_empresas["is_target"].isin(valores_booleanos)
 print("Objetivo con error: ", objetivo_con_error.sum())
+
+lista_de_filas = df_empresas["top_reasons"].apply(texto_es_lista)
+
+top_reasons_con_error = ~lista_de_filas
+print("Top reasons con error: ", top_reasons_con_error.sum())
+
+deberian_ser_objetivo = df_empresas["mail_provider"].isin(["m365", "exchange_onprem"])
+
+es_objetivo_real = df_empresas["is_target"] == "true"
+
+objetivo_no_coincide = deberian_ser_objetivo != es_objetivo_real
+print("Objetivo no coincide con proveedor: ", objetivo_no_coincide.sum())
+
+no_objetivo = ~es_objetivo_real
+
+no_objetivo_con_plan = no_objetivo & df_empresas["recommended_plan"].notna()
+print("No objetivo con plan: ", no_objetivo_con_plan.sum())
+
+no_objetivo_con_valor = no_objetivo & (valor_esperado_num != 0)
+print("No objetivo con valor esperado distinto de 0: ", no_objetivo_con_valor.sum())
+
+filas_malas = (dominios_repetidos
+               | provincias_invalidas
+               | empleados_erroneos
+               | probabilidad_con_error
+               | arr_con_error
+               | valor_esperado_con_error
+               | seguridad_con_error
+               | sintetico_con_error
+               | objetivo_no_coincide
+               | top_reasons_con_error
+               | no_objetivo_con_plan
+               | no_objetivo_con_valor
+               | dominios_vacios
+               | objetivo_con_error
+)
+
+print("Las filas malas son: ", filas_malas.sum())
 
 
 
