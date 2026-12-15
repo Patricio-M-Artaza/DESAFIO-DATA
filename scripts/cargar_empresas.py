@@ -118,5 +118,15 @@ filas_malas = (dominios_repetidos
 
 print("Las filas malas son: ", filas_malas.sum())
 
+df_filas_malas = df_empresas[filas_malas]
+df_filas_buenas = df_empresas[~filas_malas]
+
+print("Filas buenas para cargar: ", len(df_filas_buenas))
+print("Filas malas para revisar: ", len(df_filas_malas))
+
+if len(df_filas_malas) > 0:
+    df_filas_malas.to_csv("data/filas_malas.csv", index=False)
+    print("Filas malas guardadas en data/filas_malas.csv")
+
 
 
