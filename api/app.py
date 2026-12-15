@@ -2,6 +2,7 @@ import os
 from flask import Flask, jsonify, request
 import psycopg2
 import psycopg2.extras
+import hmac
 
 app = Flask(__name__)
 API_KEY = os.environ["API_KEY"]
@@ -11,10 +12,11 @@ if not API_KEY:
 
 @app.before_request
 def check_api_key():
-        if request.path == "/v1/health":
-            return None
-        if request.headers.get("X-API-Key") != API_KEY:
-            return jsonify(error="Falta la API key o es incorrecta"), 401
+    if request.path == "/v1/health":
+        return None
+    clave_enviada = request.headers.get("X-API-Key", "")
+    if not hmac.compare_digest(clave_enviada.encode(), API_KEY.encode()):
+        return jsonify(error="Falta la API key o es incorrecta"), 401
 
 
 @app.get("/v1/health")
