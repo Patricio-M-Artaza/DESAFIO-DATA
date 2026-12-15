@@ -1,4 +1,5 @@
 import pandas as pd
+import json
 '''
 Script que lee el CSV de empresas y comprueba que los datos son correctos antes de cargarlos en Postgres.
 Lee data/empresas.csv (no esta en git, ver .gitignore).
@@ -7,6 +8,23 @@ Se corre desde la raiz del repo: python3 scripts/cargar_empresas.py
 '''
 
 df_empresas = pd.read_csv("data/empresas.csv", dtype=str)
+
+def texto_es_lista(texto):
+    try:
+        resultado = json.loads(texto)
+        if isinstance(resultado, list):
+            return True
+        else:
+            return False
+    except (json.JSONDecodeError, TypeError):
+        return False
+    
+lista_de_filas = df_empresas["top_reasons"].apply(texto_es_lista)
+
+top_reasons_con_error = ~lista_de_filas
+print("Top reasons con error: ", top_reasons_con_error.sum())
+
+
 
 print(df_empresas.shape)
 
@@ -43,7 +61,6 @@ provincias_invalidas = ~df_empresas["province_code"].isin(provincias_validas) # 
 print("Provincias invalidas: ", provincias_invalidas.sum())
 
 empleados_num = pd.to_numeric(df_empresas["employees"], errors = "coerce") 
-print(empleados_num.head())
 
 empleados_erroneos = (empleados_num.isna()) | (empleados_num < 0)
 print("Empleados erroneos: ", empleados_erroneos.sum())
@@ -70,4 +87,6 @@ print("Sintetico con error: ", sintetico_con_error.sum())
 
 objetivo_con_error = ~df_empresas["is_target"].isin(valores_booleanos)
 print("Objetivo con error: ", objetivo_con_error.sum())
+
+
 
