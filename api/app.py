@@ -6,10 +6,15 @@ import psycopg2.extras
 app = Flask(__name__)
 API_KEY = os.environ["API_KEY"]
 
+if not API_KEY:
+    raise RuntimeError("API_KEY esta vacia: definila en el .env")
+
 @app.before_request
 def check_api_key():
-    if request.headers.get("X-API-Key") != API_KEY:
-        return jsonify(error="Falta la API key o es incorrecta"), 401
+        if request.path == "/v1/health":
+            return None
+        if request.headers.get("X-API-Key") != API_KEY:
+            return jsonify(error="Falta la API key o es incorrecta"), 401
 
 
 @app.get("/v1/health")
