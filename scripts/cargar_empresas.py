@@ -154,17 +154,24 @@ filas = list(df_carga.itertuples(index=False, name=None))
 print("Filas a cargar: ", len(filas))
 print(filas[0])
 
-
 load_dotenv()
 
-conexion = psycopg2.connect(
-    host="localhost",
-    port=5432,
-    dbname=os.environ["POSTGRES_DB"],
-    user=os.environ["POSTGRES_USER"],
-    password=os.environ["POSTGRES_PASSWORD"],
-)
+url_render = os.environ.get("RENDER_URL")
+
+if url_render:
+    print("Cargando en Render")
+    conexion = psycopg2.connect(url_render)
+else:
+    print("Cargando en local")
+    conexion = psycopg2.connect(
+        host="localhost",
+        port=5432,
+        dbname=os.environ["POSTGRES_DB"],
+        user=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+    )
 print("Conexion ok")
+
 
 columnas_sql = ", ".join(columnas_a_cargar)
 consulta = f"INSERT INTO companies ({columnas_sql}) VALUES %s"
