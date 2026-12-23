@@ -1,3 +1,29 @@
+# LeadRadar · API de datos
+
+**Mi parte en este proyecto (Patricio Artaza):** la API de `api/`, el entorno Docker y la carga de datos.
+Es un fork del repo del equipo del Desafío de Tripulaciones de The Bridge.
+
+- API REST en Flask sobre PostgreSQL, desplegada en Render para el proyecto.
+- Autenticación por clave, errores en formato JSON y consultas parametrizadas.
+- Documentación Swagger en `/docs`.
+- Script que valida y carga en PostgreSQL 5.000 empresas sintéticas.
+
+| Ruta | Qué devuelve |
+|---|---|
+| `GET /v1/health` | Estado de la API (sin clave) |
+| `GET /v1/companies` | Todas las empresas, ordenadas por valor esperado |
+| `GET /v1/companies/{domain}` | La ficha de una empresa |
+
+**Archivos:** [`api/app.py`](api/app.py) · [`scripts/cargar_empresas.py`](scripts/cargar_empresas.py) · [`docker-compose.yml`](docker-compose.yml)
+
+**Para arrancarla:** copiar `.env.example` como `.env`, completar los valores y ejecutar `docker compose up -d --build`.
+La documentación queda en http://localhost:8000/docs. Los datos (`data/`) no están en el repo.
+
+---
+
+A continuación, el README del equipo, sobre el modelo y la segunda versión de la API (`mejoras/`).
+
+
 # LeadRadar · Data: modelo y API
 
 Desde el dominio de una empresa, estima la probabilidad de que necesite productos de Hornetsecurity, genera las
